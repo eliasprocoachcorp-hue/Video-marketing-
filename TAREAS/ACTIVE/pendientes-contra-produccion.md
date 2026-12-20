@@ -3,7 +3,7 @@ tarea: pendientes-contra-produccion
 proyecto: video-marketing-
 estado: activa
 creada: 2026-12-19
-actualizada: 2026-12-19
+actualizada: 2026-12-20
 ---
 
 # Lo pendiente se comprueba contra producción
@@ -43,9 +43,10 @@ commits de estado de otras sesiones se quedaron en sus ramas. El coach: «Tienes
 
 ## Estado
 - 2026-12-19: creada a pedido del coach («eso se guarda en esta cuenta y en un pendiente en este repo y todos los repos de mi cuenta de GitHub»).
+- 2026-12-20: instalado `metodo-proyectos` v5: la regla está en §2 (pasos 1 y 6) y `scripts/pendientes.py` la revisa en los dos sentidos (también corre al arrancar). Revisión con la historia completa: al día contra `origin/main` 7a33b127. Lo que depende de algo en vivo no se comprobó desde esa sesión. La bitácora en vivo queda apagada (`"en_vivo": false` en `.claude/metodo.json`) hasta que el coach diga. `auditar.py` da OK.
 
 ## Depende de
 - Nada.
 
 ## Siguiente paso
-Hacer la revisión del Proceso en este repo contra `origin/main` y corregir lo que esté viejo.
+Revisar en vivo lo que el estado dé por publicado (si el repo tiene algo en vivo); si cuadra, mover la tarea a `COMPLETED/`.

@@ -7,5 +7,6 @@
   "tareas": "TAREAS",
   "decisiones": "DECISIONS",
   "lecciones": "LECCIONES.md",
-  "verificar": "python3 -m unittest discover -s tests"
+  "verificar": "python3 -m unittest discover -s tests",
+  "en_vivo": false
 }

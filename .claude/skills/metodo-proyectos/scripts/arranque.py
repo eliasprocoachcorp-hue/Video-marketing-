@@ -110,11 +110,29 @@ def main() -> None:
             print(f"estado: {e} NO EXISTE")
     for linea in tareas(r, cfg) + lecciones(r, cfg):
         print(linea)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from enlaces import checks_en_fail  # junto a este archivo
+
+    for ruta, razon in checks_en_fail(r, cfg.get("etapas"))[:MAX_TAREAS]:
+        print(f"chequeo en fail (no seguir desde ahí): {ruta} — {razon}")
+    # §2.1 (v5): lo pendiente se lee contra la rama principal, no contra la tarea. Solo git local: no frena el arranque.
+    try:
+        from pendientes import revisar
+
+        res = revisar(r, cfg)
+        malas = [f"{a}:{n} dice que {x} espera mezcla y ya está en {res['principal']}" for a, n, x, _ in res["viejas"]]
+        malas += [f"{a}:{n} dice «en {res['principal']} {x}» y ese commit no está" for a, n, x, _ in res["falsas"]]
+        for m in malas[:MAX_TAREAS]:
+            print(f"pendiente que no cuadra con producción (corregir antes de usarlo): {m}")
+        if res["sha"]:
+            print(f"pendientes: contra {res['principal']} {res['sha']} ({len(malas)} sin cuadrar; ver pendientes.py)")
+    except Exception:
+        pass
     if cfg.get("nota"):
         print(f"nota: {cfg['nota']}")
     if cfg.get("verificar"):
         print(f"verificar: {cfg['verificar']}")
-    print("ciclo: ubicarse → tarea con contrato → etapas (el coach decide) → verificar → cerrar → lección con evidencia")
+    print("ciclo: ubicarse → tarea con contrato → etapas (lo del coach se pregunta, lo demás se hace) → verificar → cerrar → lección con evidencia")
 
 
 if __name__ == "__main__":

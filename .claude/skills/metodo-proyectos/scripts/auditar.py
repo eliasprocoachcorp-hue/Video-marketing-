@@ -2,7 +2,11 @@
 """Auditoría del método: revisa que el repo cumpla la estructura sin usar el modelo.
 
 Comprueba que existan las rutas de `.claude/metodo.json`, el tamaño de `CLAUDE.md` y del estado,
-que cada tarea activa diga su siguiente paso y que cada lección tenga evidencia.
+que cada tarea activa diga su siguiente paso y que cada lección tenga evidencia. Además (desde v4, ideas de
+icm-architect): que los links y rutas de los archivos de entrada existan, la prueba en frío (entrada + 2 lecturas,
+un solo archivo de entrada con contenido), que cada contrato de etapa tenga entradas, salidas y chequeo y quepa
+en ~8.000 tokens, y que ningún `check.md` esté en `fail`. Desde v5: la bitácora en vivo, lo pendiente contra la rama
+principal (`pendientes.py`) y la carga de las skills al arrancar (puertas + biblioteca).
 Imprime una línea por hallazgo. Sale con 1 solo si se pasa --estricto y hay avisos.
 Uso: python3 .claude/skills/metodo-proyectos/scripts/auditar.py [raiz] [--estricto]
 """
@@ -13,8 +17,12 @@ import re
 import sys
 from pathlib import Path
 
+from enlaces import CATALOGO, contratos_de_etapa, enlaces_rotos, checks_en_fail, revisar_contrato
+
 TOPE_CLAUDE_LINEAS = 200
 TOPE_ESTADO_KB = 30
+TOPE_PUNTERO_LINEAS = 10
+TOPE_SKILLS_ARRANQUE = 6000  # nombre + descripción de todas las puertas (un repo bajó de 16.601 a 4.181 el 2026-12-19)
 CAMPOS = ("proyecto", "estado", "lecciones")
 
 
@@ -65,9 +73,70 @@ def main() -> int:
             if not m or not m.group(1).strip() or m.group(1).strip().startswith("<"):
                 avisos.append(f"lección sin evidencia: {b.splitlines()[0].strip()}")
 
+    # Prueba en frío (§5): un agente sin memoria se ubica con la entrada y como mucho 2 lecturas más.
+    mapa = [m for m in (cfg.get("mapa") or []) if m not in CATALOGO]
+    if len(mapa) > 2:
+        avisos.append(f"prueba en frío: el mapa pide {len(mapa) + 1} lecturas para ubicarse (máximo 3)")
+    entradas = [f for f in CATALOGO if (r / f).is_file()
+                and len((r / f).read_text(encoding="utf-8").splitlines()) > TOPE_PUNTERO_LINEAS]
+    if len(entradas) > 1:
+        avisos.append(f"dos archivos de entrada con contenido ({' y '.join(entradas)}): uno debe ser puntero de una línea")
+
+    archivos = [f for f in [*CATALOGO, *(cfg.get("mapa") or []), ".claude/metodo.json"] if (r / f).is_file()]
+    # Romper una regla a propósito se permite, con su razón: `"excepciones_enlaces": {"ruta": "por qué"}`.
+    excepciones = cfg.get("excepciones_enlaces") or {}
+    for origen, destino in enlaces_rotos(r, sorted(set(archivos))):
+        if destino in excepciones:
+            continue
+        avisos.append(f"link roto en {origen}: {destino}")
+
+    for c in contratos_de_etapa(r, cfg.get("etapas")):
+        for falta in revisar_contrato(c):
+            avisos.append(f"contrato {c.relative_to(r)}: {falta}")
+    for ruta, razon in checks_en_fail(r, cfg.get("etapas")):
+        avisos.append(f"chequeo en fail (la cadena se detiene ahí): {ruta} — {razon}")
+
     hooks = r / ".claude" / "settings.json"
     if not (hooks.is_file() and "metodo-proyectos/scripts/arranque.py" in hooks.read_text(encoding="utf-8")):
         avisos.append(".claude/settings.json no corre arranque.py en SessionStart")
+    if cfg.get("en_vivo", True) is not False:
+        try:
+            conf = json.loads(hooks.read_text(encoding="utf-8")) if hooks.is_file() else {}
+        except ValueError:
+            conf = {}
+            avisos.append(".claude/settings.json no es JSON válido")
+        for evento in ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"):
+            grupos = (conf.get("hooks") or {}).get(evento) or []
+            if not any("en_vivo.py" in h.get("command", "") for g in grupos for h in g.get("hooks", [])):
+                avisos.append(f".claude/settings.json no corre en_vivo.py en {evento} (bitácora en vivo, §0)")
+
+    # §2.1 (v5): lo pendiente contra la rama principal
+    from pendientes import revisar
+
+    res = revisar(r, cfg)
+    for a, n, x, _ in res["viejas"]:
+        avisos.append(f"pendiente viejo en {a}:{n}: {x} ya está en {res['principal']}")
+    for a, n, x, _ in res["falsas"]:
+        avisos.append(f"pendiente falso en {a}:{n}: dice «en {res['principal']} {x}» y no está")
+
+    # §7 (v5): skills como puertas + biblioteca. La carga al arrancar es nombre + descripción de cada puerta.
+    carga, puertas = 0, 0
+    for s in sorted((r / ".claude" / "skills").glob("*/SKILL.md")):
+        m = re.match(r"---\n(.*?)\n---", s.read_text(encoding="utf-8"), re.S)
+        cab = m.group(1) if m else ""
+        nombre = re.search(r"^name:\s*(.+)$", cab, re.M)
+        desc = re.search(r"^description:\s*(.+)$", cab, re.M)
+        puertas += 1
+        carga += len(nombre.group(1).strip() if nombre else "") + len(desc.group(1).strip() if desc else "")
+        if nombre and nombre.group(1).strip() != s.parent.name:
+            avisos.append(f"skill {s.parent.name}: su name no es el nombre de la carpeta")
+    tope = int(cfg.get("tope_skills_arranque", TOPE_SKILLS_ARRANQUE))
+    if carga > tope:
+        avisos.append(f"las {puertas} skills de .claude/skills/ cargan {carga} caracteres al arrancar (tope {tope}): "
+                      "lo de terceros o de un solo tema va a .claude/biblioteca/<tema>/ (§7)")
+    bib = r / ".claude" / "biblioteca"
+    if bib.is_dir() and not (bib / "MAPA.md").is_file():
+        avisos.append(".claude/biblioteca/ sin MAPA.md (qué tema hay y cuándo abrirlo)")
 
     for a in avisos:
         print(f"AVISO {a}")
