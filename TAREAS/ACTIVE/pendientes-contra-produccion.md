@@ -44,6 +44,7 @@ commits de estado de otras sesiones se quedaron en sus ramas. El coach: «Tienes
 ## Estado
 - 2026-12-19: creada a pedido del coach («eso se guarda en esta cuenta y en un pendiente en este repo y todos los repos de mi cuenta de GitHub»).
 - 2026-12-20: instalado `metodo-proyectos` v5: la regla está en §2 (pasos 1 y 6) y `scripts/pendientes.py` la revisa en los dos sentidos (también corre al arrancar). Revisión con la historia completa: al día contra `origin/main` 7a33b127. Lo que depende de algo en vivo no se comprobó desde esa sesión. La bitácora en vivo queda apagada (`"en_vivo": false` en `.claude/metodo.json`) hasta que el coach diga. `auditar.py` da OK.
+- 2026-12-20: con el sí del coach («Si»), la rama `claude/pendientes-contra-produccion` (tarea + método v5) pasa a `main`; la bitácora en vivo sigue apagada porque el repo es público.
 
 ## Depende de
 - Nada.
