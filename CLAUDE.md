@@ -28,3 +28,12 @@ código → tests → configuración → docs → historial de git → conversac
 
 ## Verificar
 `python3 -m unittest discover -s tests`
+
+## Pruebas: si GitHub las corre, aquí no (regla del coach, 2026-12-21, para todos sus repos)
+- **Si GitHub corre las pruebas y pasan, la sesión no las vuelve a correr.** Se sube la rama (o el PR) y se mira el resultado:
+  `gh pr checks <n>` o `gh run list --branch <rama>`, y `gh workflow run <archivo> --ref <rama>` si el workflow tiene `workflow_dispatch`.
+  Verde = probado. Rojo = `gh run view <id> --log-failed`: se lee, se arregla y se vuelve a subir. Si el rojo parece de tiempo, se relanza
+  una vez (`gh run rerun <id> --failed`) antes de tocar código.
+- **Si GitHub no las corre** (no hay CI, el workflow no cubre esas pruebas o GitHub no responde), **se corren aquí**, como diga este archivo.
+- Al reportar se dice siempre dónde corrieron (GitHub con el número de corrida, o aquí) y el resultado.
+- Este repo **no** tiene CI en GitHub (sin `.github/workflows/`): las pruebas se corren aquí, en la sesión, hasta que se agregue uno.
