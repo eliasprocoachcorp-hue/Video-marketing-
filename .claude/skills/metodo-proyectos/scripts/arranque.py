@@ -128,6 +128,21 @@ def main() -> None:
             print(f"pendientes: contra {res['principal']} {res['sha']} ({len(malas)} sin cuadrar; ver pendientes.py)")
     except Exception:
         pass
+    # v6: los procesos programados que fallan se ven al abrir la sesión, no cuando alguien se acuerda de mirarlos (TIPOS.md)
+    try:
+        from procesos import revisar as revisar_procesos
+
+        pro = revisar_procesos(r, cfg)
+        for e in pro["estados"]:
+            if e["estado"] == "fallando":
+                print(f"proceso FALLANDO (decírselo al coach): {e['nombre']}: {e['detalle']}")
+        ciegos = [e["nombre"] for e in pro["estados"] if e["estado"] == "sin comprobar"]
+        if ciegos:
+            print(f"procesos sin comprobar desde aquí (no darlos por sanos; ver procesos.py): {', '.join(ciegos)}")
+        for f in pro["sin_declarar"]:
+            print(f"proceso programado sin declarar en metodo.json: {f}")
+    except Exception:
+        pass
     if cfg.get("nota"):
         print(f"nota: {cfg['nota']}")
     if cfg.get("verificar"):

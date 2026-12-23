@@ -10,5 +10,6 @@
   "excepciones_enlaces": {},
   "zona": "America/Panama",
   "rama_principal": "<la que se publica; quitar esta línea si es la rama por defecto de GitHub>",
-  "archivos_de_estado": []
+  "archivos_de_estado": [],
+  "procesos": []
 }

@@ -3,7 +3,7 @@ name: metodo-proyectos
 description: Método único de trabajo de EliasProCoach para CUALQUIER proyecto o tarea, en cualquier superficie (Claude Code, chat de claude.ai, Cowork). Usar al empezar una sesión de trabajo, al crear un proyecto o una tarea, al retomar algo ("¿dónde quedamos?"), al cerrar una sesión, al crear un repo o proyecto nuevo, y cuando algo salió mal o bien y vale la pena aprenderlo. Une ICM (carpetas y archivos = contexto por capas y etapas) con Harness² (el arnés se mejora con lecciones respaldadas por evidencia).
 ---
 
-# Método de proyectos (ICM + Harness²) · v5 · 2026-12-20
+# Método de proyectos (ICM + Harness²) · v6 · 2026-12-22
 
 Una sola forma de trabajar. Tres ideas:
 
@@ -22,7 +22,8 @@ Cada repo tiene `.claude/metodo.json` (sus rutas) y un hook `SessionStart` que c
 `scripts/arranque.py`. Al abrir la sesión ya llegan el estado, las tareas activas y
 bloqueadas con su siguiente paso, las últimas lecciones y el comando para verificar.
 **Empezar por ahí** en vez de recorrer el repo para orientarse; después abrir lo que la tarea necesite.
-El arranque también marca lo pendiente que no cuadra con la rama principal (§2, paso 1).
+El arranque también marca lo pendiente que no cuadra con la rama principal (§2, paso 1) y los procesos
+programados que están fallando (`TIPOS.md`): eso se le dice al coach antes de empezar otra cosa.
 
 Si no llegó (chat, Cowork, hook apagado, o la sesión arrancó fuera del repo, como en la nube
 con varios repos): correr `python3 <repo>/.claude/skills/metodo-proyectos/scripts/arranque.py <repo>`,
@@ -65,6 +66,10 @@ Las piezas son siempre las mismas. Los nombres reales de cada repo están **solo
 `metodo.json` también dice `rama_principal` (la que se publica; si falta, la rama por defecto de
 GitHub) y `archivos_de_estado` (archivos generados del estado, como una página de tareas, que no
 cuentan como código al revisar lo pendiente).
+
+**Qué existe y en qué estado puede estar: `TIPOS.md`** (junto a este archivo). Es la lista cerrada de tipos (proceso
+programado, tarea, decisión, lección) con sus estados, su prueba y su dueño. Lo que corre solo con horario se declara en
+`procesos` de `metodo.json`; lo que no encaja en ningún tipo se pregunta, no se inventa.
 
 Reglas de ICM que aplican siempre:
 - **Un solo archivo de entrada con contenido.** `CLAUDE.md` es la entrada; si el repo tiene también
@@ -203,6 +208,9 @@ Cada cambio a `CLAUDE.md`, una skill, un hook o una decisión se le cuenta al co
 - que cada lección tenga evidencia;
 - que los hooks estén activos (arranque y bitácora en vivo);
 - que lo pendiente cuadre con la rama principal (`pendientes.py`);
+- que cada proceso programado tenga una corrida buena dentro de su tope y que ningún horario del repo quede sin
+  declarar (`procesos.py`); lo que no se puede ver desde aquí sale como «sin comprobar», nunca como OK callado;
+- que cada tipo de `TIPOS.md` tenga estados, prueba y dueño;
 - la carga de las skills al arrancar (§7): nombre + descripción de `.claude/skills/*` ≤ 6.000
   caracteres (`tope_skills_arranque` en `metodo.json` si el repo necesita otro), el nombre igual a la
   carpeta y `MAPA.md` en `.claude/biblioteca/` si existe;
@@ -278,7 +286,8 @@ Va a: <archivo del repo donde se pega>
 1. `CLAUDE.md` corto desde `plantillas/CLAUDE.plantilla.md` (se copia como `CLAUDE.md`).
    Si otra herramienta lee `AGENTS.md`, ese archivo es una línea: «Leer `CLAUDE.md`».
 2. `.claude/metodo.json` desde `plantillas/metodo.json`.
-3. Crear el estado, la carpeta de tareas, la de decisiones y `LECCIONES.md`.
+3. Crear el estado, la carpeta de tareas, la de decisiones y `LECCIONES.md`. Si algo va a correr solo, declararlo en
+   `procesos` (`TIPOS.md`).
 4. Copiar esta skill a `.claude/skills/metodo-proyectos/` y agregar los hooks de
    `plantillas/settings.json` (arranque y bitácora en vivo). Si el repo ya tiene `settings.json`,
    sumar las entradas a las que tenga.
@@ -316,7 +325,8 @@ Para cuando un repo acumuló documentos que se repiten o se contradicen. Nada se
   por etapa, prueba en frío y el modo reordenar (§9). Adaptadas y reescritas, no copiadas. La v5 junta las
   dos v4 (la de EPC y la de otro repo, que sumó la bitácora en vivo y «repo sin CI») y agrega lo
   pendiente contra producción, el estado que llega a la principal con el merge y las skills en puertas y
-  biblioteca (lección del 2026-12-19). Comparación completa:
+  biblioteca (lección del 2026-12-19). La v6 suma los tipos de cosas y la revisión de los procesos programados
+  (lección del 2026-12-22). Comparación completa:
   `EPC/15_METODOLOGIA/IA_ARQUITECTURA/EPC-IA-ARQUITECTURA-003_harness2-vs-icm.md`.
 - **Copia canónica: `EPC/.claude/skills/metodo-proyectos/`.** Los demás repos tienen
   copias idénticas: el cambio se hace primero en EPC y después se copia. Lo propio de cada

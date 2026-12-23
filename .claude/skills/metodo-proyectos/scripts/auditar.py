@@ -6,7 +6,8 @@ que cada tarea activa diga su siguiente paso y que cada lección tenga evidencia
 icm-architect): que los links y rutas de los archivos de entrada existan, la prueba en frío (entrada + 2 lecturas,
 un solo archivo de entrada con contenido), que cada contrato de etapa tenga entradas, salidas y chequeo y quepa
 en ~8.000 tokens, y que ningún `check.md` esté en `fail`. Desde v5: la bitácora en vivo, lo pendiente contra la rama
-principal (`pendientes.py`) y la carga de las skills al arrancar (puertas + biblioteca).
+principal (`pendientes.py`) y la carga de las skills al arrancar (puertas + biblioteca). Desde v6: los tipos de cosas
+(`TIPOS.md`) y, primero, los procesos programados (`procesos.py`).
 Imprime una línea por hallazgo. Sale con 1 solo si se pasa --estricto y hay avisos.
 Uso: python3 .claude/skills/metodo-proyectos/scripts/auditar.py [raiz] [--estricto]
 """
@@ -24,6 +25,29 @@ TOPE_ESTADO_KB = 30
 TOPE_PUNTERO_LINEAS = 10
 TOPE_SKILLS_ARRANQUE = 6000  # nombre + descripción de todas las puertas (un repo bajó de 16.601 a 4.181 el 2026-12-19)
 CAMPOS = ("proyecto", "estado", "lecciones")
+COLUMNAS_TIPO = ("Tipo", "Qué es", "Estados", "Qué lo prueba", "Quién decide")
+
+
+def tipos_incompletos(f: Path) -> list[str]:
+    """La primera tabla de TIPOS.md: cada tipo con sus estados (dos o más), su prueba y su dueño."""
+    if not f.is_file():
+        return ["no existe"]
+    tabla: list[list[str]] = []
+    for linea in f.read_text(encoding="utf-8").splitlines():
+        if linea.startswith("|"):
+            tabla.append([c.strip() for c in linea.strip().strip("|").split("|")])
+        elif tabla:
+            break
+    if not tabla or tuple(tabla[0]) != COLUMNAS_TIPO:
+        return [f"la primera tabla tiene que llevar las columnas {', '.join(COLUMNAS_TIPO)}"]
+    out = []
+    for fila in tabla[2:]:
+        faltan = [c for c, v in zip(COLUMNAS_TIPO, fila + [""] * len(COLUMNAS_TIPO)) if not v]
+        if faltan:
+            out.append(f"al tipo «{fila[0]}» le falta: {', '.join(faltan)}")
+        elif len(fila[2].split("·")) < 2:
+            out.append(f"el tipo «{fila[0]}» tiene un solo estado")
+    return out
 
 
 def main() -> int:
@@ -138,9 +162,27 @@ def main() -> int:
     if bib.is_dir() and not (bib / "MAPA.md").is_file():
         avisos.append(".claude/biblioteca/ sin MAPA.md (qué tema hay y cuándo abrirlo)")
 
+    # v6: la tabla de tipos, completa (un tipo sin estados, prueba o dueño no se puede revisar), y los procesos programados
+    for falta in tipos_incompletos(Path(__file__).resolve().parents[1] / "TIPOS.md"):
+        avisos.append(f"TIPOS.md: {falta}")
+    from procesos import revisar as revisar_procesos
+
+    pro = revisar_procesos(r, cfg)
+    for e in pro["estados"]:
+        if e["estado"] == "fallando":
+            avisos.append(f"proceso fallando: {e['nombre']}: {e['detalle']} · si falla avisa: {e['avisa']}")
+    for nombre, razon in pro["mal"]:
+        avisos.append(f"proceso mal declarado en metodo.json: {nombre}: {razon}")
+    for f in pro["sin_declarar"]:
+        avisos.append(f"proceso programado sin declarar: {f} tiene horario y no está en `procesos` de metodo.json (TIPOS.md)")
+    ciegos = [e for e in pro["estados"] if e["estado"] == "sin comprobar"]
+
     for a in avisos:
         print(f"AVISO {a}")
-    print(f"auditoría: {'OK' if not avisos else f'{len(avisos)} aviso(s)'} · {cfg.get('proyecto', r.name)}")
+    for e in ciegos:  # no es un aviso (aquí no se puede arreglar) pero tampoco un OK callado
+        print(f"SIN COMPROBAR {e['nombre']}: {e['detalle']}")
+    print(f"auditoría: {'OK' if not avisos else f'{len(avisos)} aviso(s)'}"
+          + (f" · {len(ciegos)} proceso(s) sin comprobar" if ciegos else "") + f" · {cfg.get('proyecto', r.name)}")
     return 1 if (estricto and avisos) else 0
 
 
