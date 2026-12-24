@@ -3,7 +3,7 @@ name: metodo-proyectos
 description: Método único de trabajo de EliasProCoach para CUALQUIER proyecto o tarea, en cualquier superficie (Claude Code, chat de claude.ai, Cowork). Usar al empezar una sesión de trabajo, al crear un proyecto o una tarea, al retomar algo ("¿dónde quedamos?"), al cerrar una sesión, al crear un repo o proyecto nuevo, y cuando algo salió mal o bien y vale la pena aprenderlo. Une ICM (carpetas y archivos = contexto por capas y etapas) con Harness² (el arnés se mejora con lecciones respaldadas por evidencia).
 ---
 
-# Método de proyectos (ICM + Harness²) · v6 · 2026-12-22
+# Método de proyectos (ICM + Harness²) · v6.1 · 2026-12-24
 
 Una sola forma de trabajar. Tres ideas:
 
@@ -129,6 +129,13 @@ etapas numeradas. Cada etapa tiene su contrato y su `output/` es la entrada de l
      implementar algo que ya está decidido.
 5. **Verificar.** Correr `verificar` de `metodo.json` y revisar el propio cambio. Lo que
    no se pudo verificar se marca **NO VERIFICADO**; nunca se da por hecho.
+   **Dónde corren las pruebas** (coach 2026-12-21, todos los repos): si GitHub las corre y pasan, la sesión no
+   las repite: se sube la rama y se mira `gh pr checks <n>` o `gh run list --branch <rama>` (`gh workflow run
+   <archivo> --ref <rama>` si tiene `workflow_dispatch`). Rojo: `gh run view <id> --log-failed`, se arregla y se
+   vuelve a subir; si parece de tiempo, se relanza una vez (`gh run rerun <id> --failed`) antes de tocar código.
+   Si GitHub no las corre (no hay CI, el workflow no las cubre o GitHub no responde), se corren aquí. Al reportar
+   se dice dónde corrieron (GitHub con el número de corrida, o aquí) y el resultado. El `CLAUDE.md` de cada repo
+   dice en una línea qué workflow corre sus pruebas, o que no hay; la regla vive aquí, no copiada en cada repo.
    **Repo sin CI** (sin minutos de GitHub Actions u otro servicio que corra las pruebas): `verificar`
    es obligatorio antes de cada merge a la rama principal, sobre la rama ya juntada con la principal,
    y su resultado va en el mensaje del merge. Si no pasa entero, no se mezcla.
@@ -326,7 +333,8 @@ Para cuando un repo acumuló documentos que se repiten o se contradicen. Nada se
   dos v4 (la de EPC y la de otro repo, que sumó la bitácora en vivo y «repo sin CI») y agrega lo
   pendiente contra producción, el estado que llega a la principal con el merge y las skills en puertas y
   biblioteca (lección del 2026-12-19). La v6 suma los tipos de cosas y la revisión de los procesos programados
-  (lección del 2026-12-22). Comparación completa:
+  (lección del 2026-12-22). La v6.1 pasa aquí la regla de dónde corren las pruebas, que cada `CLAUDE.md`
+  copiaba entera. Comparación completa:
   `EPC/15_METODOLOGIA/IA_ARQUITECTURA/EPC-IA-ARQUITECTURA-003_harness2-vs-icm.md`.
 - **Copia canónica: `EPC/.claude/skills/metodo-proyectos/`.** Los demás repos tienen
   copias idénticas: el cambio se hace primero en EPC y después se copia. Lo propio de cada
